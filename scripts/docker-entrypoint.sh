@@ -26,4 +26,12 @@ if [ "$changed" = "1" ]; then
     chown -R node:node /paperclip
 fi
 
+# Seed company packages on first boot
+if [ -d "/paperclip/seed-packages" ] && [ ! -f "/paperclip/instances/default/.seed-complete" ]; then
+    if ls /paperclip/seed-packages/*/COMPANY.md >/dev/null 2>&1; then
+        echo "[entrypoint] First boot detected — running company seed..."
+        gosu node sh /usr/local/bin/seed-companies.sh
+    fi
+fi
+
 exec gosu node "$@"

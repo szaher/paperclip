@@ -5,6 +5,12 @@ services:
       - "${PAPERCLIP_PORT:-3100}:3100"
       - "3000:3000"      # claude-monitor web UI
       - "37777:37777"    # claude-mem web viewer
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:3100/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
     environment:
       HOST: "0.0.0.0"
       PAPERCLIP_HOME: "/paperclip"
@@ -16,9 +22,10 @@ services:
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
       PAPERCLIP_TELEMETRY_DISABLED: "1"
+      SEED_AUTO_APPROVE: "${SEED_AUTO_APPROVE:-true}"
       # Vertex AI configuration for Claude Code agents
       CLAUDE_CODE_USE_VERTEX: "1"
-      ANTHROPIC_VERTEX_PROJECT_ID: "${ANTHROPIC_VERTEX_PROJECT_ID:-saad}"
+      ANTHROPIC_VERTEX_PROJECT_ID: "${ANTHROPIC_VERTEX_PROJECT_ID:-itpc-gcp-ai-eng-claude}"
       CLOUD_ML_REGION: "${CLOUD_ML_REGION:-us-east5}"
       GOOGLE_APPLICATION_CREDENTIALS: "/gcloud/application_default_credentials.json"
     volumes:
@@ -27,4 +34,9 @@ services:
       - "${GOOGLE_ADC_PATH:-~/.config/gcloud/application_default_credentials.json}:/gcloud/application_default_credentials.json:ro"
       # Mount artifacts directory for host access
       - "${ARTIFACTS_DIR:-../data/artifacts}:/paperclip/artifacts"
+      # Seed: company packages to auto-import on first boot
+      - "${SEED_PACKAGES_DIR:-..}:/paperclip/seed-packages:ro"
+      # Seed: scripts (bind-mount so changes don't require image rebuild)
+      - "../scripts/seed-companies.sh:/usr/local/bin/seed-companies.sh:ro"
+      - "../scripts/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro"
     restart: unless-stopped
