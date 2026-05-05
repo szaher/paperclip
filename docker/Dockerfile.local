@@ -1,0 +1,65 @@
+FROM docker-paperclip:latest
+
+USER root
+
+# Install acli (Atlassian CLI)
+RUN curl -sL "https://acli.atlassian.com/linux/latest/acli_linux_$(dpkg --print-architecture)/acli" -o /tmp/acli \
+  && chmod +x /tmp/acli \
+  && install -o root -g root -m 0755 /tmp/acli /usr/local/bin/acli \
+  && rm /tmp/acli
+
+# Install kubectl
+RUN curl -sLO "https://dl.k8s.io/release/$(curl -sL https://dl.k8s.io/release/stable.txt)/bin/linux/$(dpkg --print-architecture)/kubectl" \
+  && chmod +x kubectl \
+  && install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl \
+  && rm kubectl
+
+# Install oc (OpenShift CLI)
+RUN curl -sL "https://mirror.openshift.com/pub/openshift-v4/$(uname -m)/clients/ocp/stable/openshift-client-linux.tar.gz" -o /tmp/oc.tar.gz \
+  && tar xzf /tmp/oc.tar.gz -C /tmp/ oc \
+  && install -o root -g root -m 0755 /tmp/oc /usr/local/bin/oc \
+  && rm /tmp/oc.tar.gz /tmp/oc
+
+# Install helm
+RUN curl -sL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+# Install trivy
+RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin latest
+
+# Install pip and Python tools
+RUN apt-get update -qq \
+  && apt-get install -y --no-install-recommends python3-pip python3-venv \
+  && rm -rf /var/lib/apt/lists/* \
+  && pip3 install --break-system-packages --quiet papermill pytest nbconvert jupyter_client ipykernel
+
+# Install Go (needed to build claude-monitor with CGO)
+RUN ARCH=$(dpkg --print-architecture) \
+  && curl -sL "https://go.dev/dl/go1.24.3.linux-${ARCH}.tar.gz" -o /tmp/go.tar.gz \
+  && tar -C /usr/local -xzf /tmp/go.tar.gz \
+  && rm /tmp/go.tar.gz
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+# Install C compiler for CGO (SQLite FTS5)
+RUN apt-get update -qq \
+  && apt-get install -y --no-install-recommends gcc libc6-dev make sqlite3 unzip \
+  && rm -rf /var/lib/apt/lists/*
+
+# Install claude-monitor
+RUN git clone https://github.com/szaher/claude-monitor.git /tmp/claude-monitor \
+  && cd /tmp/claude-monitor \
+  && CGO_ENABLED=1 go build -tags fts5 -o /usr/local/bin/claude-monitor ./cmd/claude-monitor/ \
+  && rm -rf /tmp/claude-monitor
+
+# Install Bun (needed by claude-mem)
+RUN curl -fsSL https://bun.sh/install | bash
+ENV BUN_INSTALL="/root/.bun"
+ENV PATH="${BUN_INSTALL}/bin:${PATH}"
+
+# Install claude-mem
+RUN npm install --global claude-mem
+
+# Create data directories
+RUN mkdir -p /paperclip/.claude-monitor /paperclip/.claude-mem \
+  && chown -R node:node /paperclip/.claude-monitor /paperclip/.claude-mem
+
+EXPOSE 3000 37777

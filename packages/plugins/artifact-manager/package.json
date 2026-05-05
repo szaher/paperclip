@@ -1,0 +1,38 @@
+{
+  "name": "paperclip-plugin-artifact-manager",
+  "version": "1.0.0",
+  "description": "Browse, preview, and manage agent-generated artifacts with context injection control",
+  "type": "module",
+  "private": true,
+  "paperclipPlugin": {
+    "manifest": "./dist/manifest.js",
+    "worker": "./dist/worker/index.js",
+    "ui": "./dist/ui/"
+  },
+  "scripts": {
+    "build": "tsc && node ./scripts/build-ui.mjs",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@paperclipai/plugin-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "esbuild": "^0.27.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^9.0.0",
+    "remark-gfm": "^4.0.0",
+    "shiki": "^3.0.0",
+    "react-json-view-lite": "^2.0.0",
+    "react-pdf": "^9.0.0",
+    "papaparse": "^5.5.0",
+    "@types/papaparse": "^5.3.0",
+    "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}

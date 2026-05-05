@@ -1,0 +1,30 @@
+services:
+  paperclip:
+    image: paperclip-with-tools:latest
+    ports:
+      - "${PAPERCLIP_PORT:-3100}:3100"
+      - "3000:3000"      # claude-monitor web UI
+      - "37777:37777"    # claude-mem web viewer
+    environment:
+      HOST: "0.0.0.0"
+      PAPERCLIP_HOME: "/paperclip"
+      SERVE_UI: "true"
+      PAPERCLIP_DEPLOYMENT_MODE: "authenticated"
+      PAPERCLIP_DEPLOYMENT_EXPOSURE: "private"
+      PAPERCLIP_PUBLIC_URL: "${PAPERCLIP_PUBLIC_URL:-http://localhost:3100}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:-paperclip-local-dev-secret}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      PAPERCLIP_TELEMETRY_DISABLED: "1"
+      # Vertex AI configuration for Claude Code agents
+      CLAUDE_CODE_USE_VERTEX: "1"
+      ANTHROPIC_VERTEX_PROJECT_ID: "${ANTHROPIC_VERTEX_PROJECT_ID:-saad}"
+      CLOUD_ML_REGION: "${CLOUD_ML_REGION:-us-east5}"
+      GOOGLE_APPLICATION_CREDENTIALS: "/gcloud/application_default_credentials.json"
+    volumes:
+      - "${PAPERCLIP_DATA_DIR:-../data/docker-paperclip}:/paperclip"
+      # Mount Google Cloud ADC credentials for Vertex AI
+      - "${GOOGLE_ADC_PATH:-~/.config/gcloud/application_default_credentials.json}:/gcloud/application_default_credentials.json:ro"
+      # Mount artifacts directory for host access
+      - "${ARTIFACTS_DIR:-../data/artifacts}:/paperclip/artifacts"
+    restart: unless-stopped
